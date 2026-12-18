@@ -156,7 +156,7 @@ input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);backgro
 </div></section>
 
 <section id="shop" style="background:var(--white);padding-top:70px"><div class="wrap">
-  <div class="hd"><h2>The collection</h2><p>Sample products shown for demonstration. Edit them in the PRODUCTS list in this file.</p></div>
+  <div class="hd"><h2>The collection</h2><p>Live products sync from Google Sheet (with local sample fallback).</p></div>
   <div class="tools"><div class="chips" id="chips"></div>
     <select id="sort" aria-label="Sort products"><option value="new">Newest</option><option value="pop">Popularity</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select></div>
   <div class="grid" id="grid"></div>
@@ -199,11 +199,12 @@ input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);backgro
 /* ===== SETTINGS: edit these ===== */
 var CFG={
   brand:'ARHAM MART',
-  whatsapp:'',                       // e.g. '8801XXXXXXXXX' (country code + number, no + or spaces). Leave empty until you add your real number.
+  whatsapp:'8801686906701',
   delivery:{dhaka:60,outside:120},   // SAMPLE charges in BDT. Set your real charges.
-  payments:{cod:true,bkash:false,nagad:false,rocket:false}  // turn on only after you add and verify payment details
+  payments:{cod:true,bkash:false,nagad:false,rocket:false},  // turn on only after you add and verify payment details
+  sheetApi:'https://script.google.com/macros/s/AKfycbzhVE2c7vgOpYuc50v7sx1gScHmLFSWY5e1dzwXpSaStapEfNYKmlN2LvU2okQh90F6eA/exec'
 };
-/* ===== PRODUCTS: SAMPLE ONLY. Replace names, prices and add real photos with img:['photo1.jpg'] ===== */
+/* ===== PRODUCTS: SAMPLE FALLBACK. Live products load from Google Sheet when available ===== */
 var PRODUCTS=[
  {id:1,name:'Classic Crew T-Shirt',cat:'T-Shirts',price:650,old:850,sizes:['M','L','XL'],colors:[['Black','#111'],['Ivory','#f3ecdc']],sku:'SMP-TS-01',pop:9,desc:'Sample product. Soft everyday t-shirt. Replace this description.'},
  {id:2,name:'Pique Polo Shirt',cat:'Polo Shirts',price:950,old:0,sizes:['M','L','XL'],colors:[['Navy','#1d2b4a'],['Beige','#d8c7a5']],sku:'SMP-PL-02',pop:7,desc:'Sample product. Clean polo for work and weekends.'},
@@ -239,7 +240,7 @@ function renderGrid(){
     return !qry||(p.name+' '+p.cat).toLowerCase().indexOf(qry)>=0});
   l.sort(function(a,b){return srt==='lo'?a.price-b.price:srt==='hi'?b.price-a.price:srt==='pop'?b.pop-a.pop:b.id-a.id});
   $('#grid').innerHTML=l.length?l.map(function(p){var d=disc(p);
-    return '<article class="pc" tabindex="0" data-p="'+p.id+'"><div style="position:relative">'+ph(p)+(d?'<span class="tag">-'+d+'%</span>':'')+'<span class="smp">SAMPLE</span></div><div class="pi"><small>'+esc(p.cat)+'</small><h3>'+esc(p.name)+'</h3><div class="pr"><b>'+tk(p.price)+'</b>'+(d?'<s>'+tk(p.old)+'</s>':'')+'</div></div></article>'}).join(''):'<div class="empty" style="grid-column:1/-1"><b>No products found</b>Try a different category or search.</div>';
+    return '<article class="pc" tabindex="0" data-p="'+p.id+'"><div style="position:relative">'+ph(p)+(d?'<span class="tag">-'+d+'%</span>':'')+'<span class="smp">LIVE</span></div><div class="pi"><small>'+esc(p.cat)+'</small><h3>'+esc(p.name)+'</h3><div class="pr"><b>'+tk(p.price)+'</b>'+(d?'<s>'+tk(p.old)+'</s>':'')+'</div></div></article>'}).join(''):'<div class="empty" style="grid-column:1/-1"><b>No products found</b>Try a different category or search.</div>';
   renderCats();
 }
 document.addEventListener('click',function(e){
@@ -262,7 +263,7 @@ function page(t){
   $('#mdI').innerHTML=X()+'<div style="padding:36px"><h2 class="serif" style="font-size:2rem;margin-bottom:12px">'+esc(t)+'</h2><p style="color:var(--muted)">'+txt+'</p></div>';openM('#ovI')}
 
 /* ----- product page ----- */
-function openP(id){var p=pid(id);sel={id:id,size:p.sizes.length===1?p.sizes[0]:'',color:p.colors.length===1?p.colors[0][0]:'',qty:1};
+function openP(id){var p=pid(id);if(!p)return;sel={id:id,size:p.sizes.length===1?p.sizes[0]:'',color:p.colors.length===1?p.colors[0][0]:'',qty:1};
   var d=disc(p);
   $('#mdP').innerHTML=X()+'<div class="pd">'+ph(p)+'<div class="pdi"><small style="color:var(--muted);letter-spacing:.1em">'+esc(p.cat).toUpperCase()+' · SKU '+esc(p.sku)+'</small><h2>'+esc(p.name)+'</h2><div class="pr"><b style="font-size:1.4rem">'+tk(p.price)+'</b>'+(d?'<s>'+tk(p.old)+'</s> <span style="color:var(--gold);font-weight:700">-'+d+'%</span>':'')+'</div><p style="color:var(--muted);margin-top:10px">'+esc(p.desc)+'</p>'
   +'<div class="lbl">Size</div><div class="opts" id="oS">'+p.sizes.map(function(s){return '<button class="o1'+(sel.size===s?' on':'')+'" data-s="'+esc(s)+'">'+esc(s)+'</button>'}).join('')+'</div>'
@@ -281,11 +282,11 @@ function addSel(buy){if(!chk())return;
   if(buy)checkout();else{toast('Added to cart');$('#dr').classList.add('on')}}
 
 /* ----- cart ----- */
-function sub(){return cart.reduce(function(t,i){return t+pid(i.id).price*i.qty},0)}
+function sub(){return cart.reduce(function(t,i){var p=pid(i.id);return t+(p?p.price*i.qty:0)},0)}
 function renderCart(){
   $('#cnt').textContent=cart.reduce(function(t,i){return t+i.qty},0);
   if(!cart.length){$('#dl').innerHTML='<div class="empty"><b>Your cart is empty</b>Explore the collection and add something you like.<br><br><a href="#shop" class="btn" onclick="closeAll()">Continue shopping</a></div>';$('#df').innerHTML='';return}
-  $('#dl').innerHTML=cart.map(function(i,n){var p=pid(i.id);
+  $('#dl').innerHTML=cart.map(function(i,n){var p=pid(i.id);if(!p)return '';
     return '<div class="ci">'+ph(p)+'<div><b>'+esc(p.name)+'</b><small>'+esc(i.size)+' · '+esc(i.color)+'</small><div class="qty" style="margin-top:6px"><button onclick="cq('+n+',-1)" aria-label="Less">−</button><span>'+i.qty+'</span><button onclick="cq('+n+',1)" aria-label="More">+</button></div></div><div style="text-align:right"><b>'+tk(p.price*i.qty)+'</b><br><button class="rm" onclick="cr('+n+')">Remove</button></div></div>'}).join('');
   $('#df').innerHTML='<div class="row"><span>Subtotal</span><b>'+tk(sub())+'</b></div><div class="row" style="color:var(--muted);font-size:.85rem"><span>Delivery</span><span>Calculated at checkout</span></div><button class="btn full" onclick="checkout()">Proceed to checkout</button><button class="btn o full" style="color:var(--ink);margin-top:8px" onclick="closeAll()">Continue shopping</button>'}
 function cq(n,d){cart[n].qty=Math.max(1,Math.min(20,cart[n].qty+d));sv('am_cart',cart);renderCart()}
@@ -297,7 +298,7 @@ $('#dx').onclick=function(){$('#dr').classList.remove('on')};
 function waOpen(text){
   if(!CFG.whatsapp){toast('WhatsApp number not set yet. Add it in CFG.whatsapp.');return false}
   window.open('https://wa.me/'+CFG.whatsapp+'?text='+encodeURIComponent(text),'_blank','noopener');return true}
-function waProduct(){if(!chk())return;var p=pid(sel.id);
+function waProduct(){if(!chk())return;var p=pid(sel.id);if(!p)return;
   waOpen(CFG.brand+' – PRODUCT ENQUIRY\n\nProduct Name: '+p.name+'\nProduct Size: '+sel.size+'\nProduct Colour: '+sel.color+'\nQuantity: '+sel.qty+'\nUnit Price: '+tk(p.price)+'\nSubtotal: '+tk(p.price*sel.qty)+'\n\nI would like to order this. Please confirm availability.')}
 $('#wab').onclick=$('#wa2').onclick=function(e){e.preventDefault();waOpen('Hello '+CFG.brand+', I need some help.')};
 function orderText(o){
@@ -318,7 +319,7 @@ function checkout(){
   +'<label>Delivery</label><div class="rad"><label><input type="radio" name="dl" value="dhaka" checked>Inside Dhaka '+tk(CFG.delivery.dhaka)+'</label><label><input type="radio" name="dl" value="outside">Outside Dhaka '+tk(CFG.delivery.outside)+'</label></div>'
   +'<label>Payment</label><div class="rad"><label><input type="radio" name="pm" value="Cash on Delivery" checked>Cash on Delivery</label>'+[['bkash','bKash'],['nagad','Nagad'],['rocket','Rocket']].map(function(x){var on=CFG.payments[x[0]];return '<label class="'+(on?'':'dis')+'"><input type="radio" name="pm" value="'+x[1]+'"'+(on?'':' disabled')+'>'+x[1]+(on?'':' (soon)')+'</label>'}).join('')+'</div>'
   +'<div class="note" id="sm"></div><p class="err" id="fe"></p><button class="btn full" type="submit">Place order</button></form>';
-  var upd=function(){var dl=$('input[name=dl]:checked').value,ch=CFG.delivery[dl],s=sub();$('#sm').innerHTML=cart.map(function(i){var p=pid(i.id);return esc(p.name)+' ('+esc(i.size)+', '+esc(i.color)+') × '+i.qty+' = '+tk(p.price*i.qty)}).join('<br>')+'<hr style="border:0;border-top:1px solid var(--line);margin:8px 0">Subtotal '+tk(s)+'<br>Delivery '+tk(ch)+'<br><b>Total '+tk(s+ch)+'</b>'};
+  var upd=function(){var dl=$('input[name=dl]:checked').value,ch=CFG.delivery[dl],s=sub();$('#sm').innerHTML=cart.map(function(i){var p=pid(i.id);return p?esc(p.name)+' ('+esc(i.size)+', '+esc(i.color)+') × '+i.qty+' = '+tk(p.price*i.qty):''}).filter(Boolean).join('<br>')+'<hr style="border:0;border-top:1px solid var(--line);margin:8px 0">Subtotal '+tk(s)+'<br>Delivery '+tk(ch)+'<br><b>Total '+tk(s+ch)+'</b>'};
   $$('input[name=dl]').forEach(function(r){r.onchange=upd});upd();
   $('#cf').onsubmit=function(e){e.preventDefault();place()};openM('#ovC')}
 function place(){
@@ -326,9 +327,10 @@ function place(){
   if(v('n').length<2){er.textContent='Please enter your full name.';return}
   if(!/^(\+?880|0)1[3-9]\d{8}$/.test(ph)){er.textContent='Enter a valid Bangladesh mobile number, like 01XXXXXXXXX.';return}
   if(!v('d')||!v('a')||v('ad').length<8){er.textContent='Please complete district, area and full address.';return}
-  var dl=$('input[name=dl]:checked').value,items=cart.map(function(i){var p=pid(i.id);return {name:p.name,sku:p.sku,size:i.size,color:i.color,qty:i.qty,price:p.price}}),s=sub(),ch=CFG.delivery[dl];
+  var dl=$('input[name=dl]:checked').value,items=cart.map(function(i){var p=pid(i.id);return p?{name:p.name,sku:p.sku,size:i.size,color:i.color,qty:i.qty,price:p.price}:null}).filter(Boolean),s=sub(),ch=CFG.delivery[dl];
   var o={id:'AM-'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase(),date:new Date().toISOString(),name:v('n'),phone:ph,whatsapp:v('wp'),district:v('d'),area:v('a'),address:v('ad'),note:v('nt'),delivery:ch,zone:dl,items:items,subtotal:s,total:s+ch,payment:$('input[name=pm]:checked').value,status:'Pending'};
-  var all=ld('am_orders',[]);all.push(o);sv('am_orders',all);   // saved BEFORE opening WhatsApp
+  var all=ld('am_orders',[]);all.push(o);sv('am_orders',all);
+  sendSheetOrder(o);
   cart=[];sv('am_cart',cart);renderCart();
   $('#mdC').innerHTML=X()+'<div class="ok"><h2>Order received</h2><p style="margin:10px 0">Your order ID is <code>'+o.id+'</code></p><p style="color:var(--muted);margin-bottom:20px">Total '+tk(o.total)+' · '+esc(o.payment)+'. Your order is <b>not confirmed yet</b>. Send it on WhatsApp so our team can confirm it with you.</p><button class="btn w full" id="sw">Send order on WhatsApp</button><button class="btn o full" style="color:var(--ink);margin-top:10px" onclick="closeAll()">Continue shopping</button></div>';
   $('#sw').onclick=function(){waOpen(orderText(o))}}
@@ -337,11 +339,48 @@ function place(){
 $('#trk').onclick=function(e){e.preventDefault();
   $('#mdI').innerHTML=X()+'<form style="padding:30px" id="tf"><h2>Track your order</h2><div class="fld"><label for="ti">Order ID</label><input id="ti" placeholder="AM-XXXXXXXX"></div><button class="btn full" type="submit">Track</button><div id="tr" style="margin-top:14px"></div></form>';
   $('#tf').onsubmit=function(ev){ev.preventDefault();var id=$('#ti').value.trim().toUpperCase(),o=ld('am_orders',[]).filter(function(x){return x.id===id})[0];
-    $('#tr').innerHTML=o?'<div class="note"><b>'+o.id+'</b><br>Status: <b>'+esc(o.status)+'</b><br>Total: '+tk(o.total)+'</div>':'<p class="err">No order found with this ID on this device. For other orders, contact us on WhatsApp.</p>'};
+    if(o){$('#tr').innerHTML='<div class="note"><b>'+o.id+'</b><br>Status: <b>'+esc(o.status)+'</b><br>Total: '+tk(o.total)+'</div>';return;}
+    if(!CFG.sheetApi){$('#tr').innerHTML='<p class="err">No order found with this ID on this device. For other orders, contact us on WhatsApp.</p>';return;}
+    $('#tr').innerHTML='<p style="color:var(--muted)">Checking order status...</p>';
+    fetch(CFG.sheetApi,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'track',order_id:id})})
+      .then(function(r){return r.json()})
+      .then(function(d){
+        if(d&&d.ok&&d.order){
+          $('#tr').innerHTML='<div class="note"><b>'+esc(d.order.id)+'</b><br>Status: <b>'+esc(d.order.status)+'</b><br>Total: '+tk(d.order.total)+'</div>';
+        }else{
+          $('#tr').innerHTML='<p class="err">No order found with this ID. Contact us on WhatsApp for help.</p>';
+        }
+      })
+      .catch(function(){$('#tr').innerHTML='<p class="err">Could not check order right now. Contact us on WhatsApp.</p>';});
+  };
   openM('#ovI')};
 
+/* ----- Google Sheet sync ----- */
+function syncSheetProducts(){
+  if(!CFG.sheetApi)return;
+  fetch(CFG.sheetApi,{cache:'no-store'})
+    .then(function(r){return r.json()})
+    .then(function(d){
+      if(d&&d.ok&&Array.isArray(d.products)&&d.products.length){
+        PRODUCTS=d.products;
+        renderGrid();
+        renderCart();
+      }
+    })
+    .catch(function(){});
+}
+function sendSheetOrder(o){
+  if(!CFG.sheetApi)return;
+  fetch(CFG.sheetApi,{
+    method:'POST',
+    mode:'no-cors',
+    headers:{'Content-Type':'text/plain;charset=utf-8'},
+    body:JSON.stringify(o)
+  }).catch(function(){});
+}
+
 $('#yr').textContent=new Date().getFullYear();
-renderCats();renderGrid();renderCart();
+renderCats();renderGrid();renderCart();syncSheetProducts();
 </script>
 </body>
 </html>
