@@ -197,6 +197,7 @@ input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);backgro
 <aside class="dr" id="dr" aria-label="Shopping cart"><h3>Your cart <button class="x" style="position:absolute;right:14px;top:16px" id="dx" aria-label="Close cart">✕</button></h3><div class="dl" id="dl"></div><div class="df" id="df"></div></aside>
 <div class="toast" id="toast" role="status"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.min.js"></script>
 <script>
 /* ===== SETTINGS: edit these ===== */
 var CFG={
@@ -204,7 +205,9 @@ var CFG={
   whatsapp:'8801686906701',          // country code + number, no + or spaces
   payNumber:'01686906701',           // bKash / Nagad number shown to customers
   delivery:{dhaka:60,outside:120},   // SAMPLE charges in BDT. Set your real charges.
-  payments:{cod:true,bkash:true,nagad:true,rocket:false}  // turn on only after you add and verify payment details
+  payments:{cod:true,bkash:true,nagad:true,rocket:false},
+  sbUrl:'https://vdbxdbsdrdwbfplcontk.supabase.co',
+  sbKey:'sb_publishable_icFglMQXj16A2ZYeSGBBMQ_Mw-F6UvF'   // public key, safe in website code
 };
 /* ===== PRODUCTS: SAMPLE ONLY. Replace names, prices and add real photos with img:['photo1.jpg'] ===== */
 var PRODUCTS=[
@@ -224,7 +227,7 @@ var tk=function(v){return '৳'+Number(v).toLocaleString('en-US')};
 var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
 function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Could not save in this browser')}}
-var cart=ld('am_cart',[]),flt='all',srt='new',qry='',sel=null;
+var LIVE=false,sb=null,cart=ld('am_cart_v2',[]),flt='all',srt='new',qry='',sel=null;
 function pid(id){return PRODUCTS.filter(function(p){return p.id===id})[0]}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){t.classList.remove('on')},2600)}
 function disc(p){return p.old>p.price?Math.round((1-p.price/p.old)*100):0}
@@ -242,7 +245,7 @@ function renderGrid(){
     return !qry||(p.name+' '+p.cat).toLowerCase().indexOf(qry)>=0});
   l.sort(function(a,b){return srt==='lo'?a.price-b.price:srt==='hi'?b.price-a.price:srt==='pop'?b.pop-a.pop:b.id-a.id});
   $('#grid').innerHTML=l.length?l.map(function(p){var d=disc(p);
-    return '<article class="pc" tabindex="0" data-p="'+p.id+'"><div style="position:relative">'+ph(p)+(d?'<span class="tag">-'+d+'%</span>':'')+'<span class="smp">SAMPLE</span></div><div class="pi"><small>'+esc(p.cat)+'</small><h3>'+esc(p.name)+'</h3><div class="pr"><b>'+tk(p.price)+'</b>'+(d?'<s>'+tk(p.old)+'</s>':'')+'</div></div></article>'}).join(''):'<div class="empty" style="grid-column:1/-1"><b>No products found</b>Try a different category or search.</div>';
+    return '<article class="pc" tabindex="0" data-p="'+p.id+'"><div style="position:relative">'+ph(p)+(d?'<span class="tag">-'+d+'%</span>':'')+(LIVE?'':'<span class="smp">SAMPLE</span>')+'</div><div class="pi"><small>'+esc(p.cat)+'</small><h3>'+esc(p.name)+'</h3><div class="pr"><b>'+tk(p.price)+'</b>'+(d?'<s>'+tk(p.old)+'</s>':'')+'</div></div></article>'}).join(''):'<div class="empty" style="grid-column:1/-1"><b>No products found</b>Try a different category or search.</div>';
   renderCats();
 }
 document.addEventListener('click',function(e){
@@ -280,7 +283,7 @@ function chk(){if(!sel.size){$('#pe').textContent='Please choose a size.';return
 function addSel(buy){if(!chk())return;
   var l=cart.filter(function(i){return i.id===sel.id&&i.size===sel.size&&i.color===sel.color})[0];
   if(l)l.qty=Math.min(20,l.qty+sel.qty);else cart.push({id:sel.id,size:sel.size,color:sel.color,qty:sel.qty});
-  sv('am_cart',cart);renderCart();$('#ovP').classList.remove('on');
+  sv('am_cart_v2',cart);renderCart();$('#ovP').classList.remove('on');
   if(buy)checkout();else{toast('Added to cart');$('#dr').classList.add('on')}}
 
 /* ----- cart ----- */
@@ -291,8 +294,8 @@ function renderCart(){
   $('#dl').innerHTML=cart.map(function(i,n){var p=pid(i.id);
     return '<div class="ci">'+ph(p)+'<div><b>'+esc(p.name)+'</b><small>'+esc(i.size)+' · '+esc(i.color)+'</small><div class="qty" style="margin-top:6px"><button onclick="cq('+n+',-1)" aria-label="Less">−</button><span>'+i.qty+'</span><button onclick="cq('+n+',1)" aria-label="More">+</button></div></div><div style="text-align:right"><b>'+tk(p.price*i.qty)+'</b><br><button class="rm" onclick="cr('+n+')">Remove</button></div></div>'}).join('');
   $('#df').innerHTML='<div class="row"><span>Subtotal</span><b>'+tk(sub())+'</b></div><div class="row" style="color:var(--muted);font-size:.85rem"><span>Delivery</span><span>Calculated at checkout</span></div><button class="btn full" onclick="checkout()">Proceed to checkout</button><button class="btn o full" style="color:var(--ink);margin-top:8px" onclick="closeAll()">Continue shopping</button>'}
-function cq(n,d){cart[n].qty=Math.max(1,Math.min(20,cart[n].qty+d));sv('am_cart',cart);renderCart()}
-function cr(n){cart.splice(n,1);sv('am_cart',cart);renderCart()}
+function cq(n,d){cart[n].qty=Math.max(1,Math.min(20,cart[n].qty+d));sv('am_cart_v2',cart);renderCart()}
+function cr(n){cart.splice(n,1);sv('am_cart_v2',cart);renderCart()}
 $('#cartBtn').onclick=function(){renderCart();$('#dr').classList.add('on')};
 $('#dx').onclick=function(){$('#dr').classList.remove('on')};
 
@@ -335,22 +338,39 @@ function place(){
   if(!v('d')||!v('a')||v('ad').length<8){er.textContent='Please complete district, area and full address.';return}
   var pm=$('input[name=pm]:checked').value,mob=pm==='bKash'||pm==='Nagad',trx=mob?v('tx'):'';
   if(mob&&trx.length<6){er.textContent='Please enter the '+pm+' Transaction ID after sending payment.';return}
-  var dl=$('input[name=dl]:checked').value,items=cart.map(function(i){var p=pid(i.id);return {name:p.name,sku:p.sku,size:i.size,color:i.color,qty:i.qty,price:p.price}}),s=sub(),ch=CFG.delivery[dl];
-  var o={id:'AM-'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).slice(2,5).toUpperCase(),date:new Date().toISOString(),name:v('n'),phone:ph,whatsapp:v('wp'),district:v('d'),area:v('a'),address:v('ad'),note:v('nt'),delivery:ch,zone:dl,items:items,subtotal:s,total:s+ch,payment:pm,trx:trx,status:'Pending'};
-  var all=ld('am_orders',[]);all.push(o);sv('am_orders',all);   // saved BEFORE opening WhatsApp
-  cart=[];sv('am_cart',cart);renderCart();
-  $('#mdC').innerHTML=X()+'<div class="ok"><h2>Order received</h2><p style="margin:10px 0">Your order ID is <code>'+o.id+'</code></p><p style="color:var(--muted);margin-bottom:20px">Total '+tk(o.total)+' · '+esc(o.payment)+'. Your order is <b>not confirmed yet</b>. Send it on WhatsApp so our team can confirm it with you.</p><button class="btn w full" id="sw">Send order on WhatsApp</button><button class="btn o full" style="color:var(--ink);margin-top:10px" onclick="closeAll()">Continue shopping</button></div>';
-  $('#sw').onclick=function(){waOpen(orderText(o))}}
+  if(!sb){er.textContent='Store is not connected yet. Please try again shortly.';return}
+  var dl=$('input[name=dl]:checked').value,btn=$('#cf button[type=submit]');
+  btn.disabled=true;btn.textContent='Placing order…';er.textContent='';
+  var payload={name:v('n'),phone:ph,whatsapp:v('wp'),district:v('d'),area:v('a'),address:v('ad'),note:v('nt'),zone:dl,payment:pm,trx:trx,items:cart.map(function(i){return {id:i.id,size:i.size,color:i.color,qty:i.qty}})};
+  sb.rpc('place_order',{o:payload}).then(function(r){
+    if(r.error){btn.disabled=false;btn.textContent='Place order';er.textContent=r.error.message||'Could not place the order. Please try again.';return}
+    var d=r.data,o={id:d.id,name:payload.name,phone:ph,address:payload.address,area:payload.area,district:payload.district,items:d.items,subtotal:d.subtotal,delivery:d.delivery,total:d.total,payment:pm,trx:trx};
+    cart=[];sv('am_cart_v2',cart);renderCart();
+    $('#mdC').innerHTML=X()+'<div class="ok"><h2>Order received</h2><p style="margin:10px 0">Your order ID is <code>'+o.id+'</code></p><p style="color:var(--muted);margin-bottom:20px">Total '+tk(o.total)+' · '+esc(o.payment)+'. Your order is <b>not confirmed yet</b>. Send it on WhatsApp so our team can confirm it with you.</p><button class="btn w full" id="sw">Send order on WhatsApp</button><button class="btn o full" style="color:var(--ink);margin-top:10px" onclick="closeAll()">Continue shopping</button></div>';
+    $('#sw').onclick=function(){waOpen(orderText(o))}})}
 
 /* ----- tracking ----- */
 $('#trk').onclick=function(e){e.preventDefault();
   $('#mdI').innerHTML=X()+'<form style="padding:30px" id="tf"><h2>Track your order</h2><div class="fld"><label for="ti">Order ID</label><input id="ti" placeholder="AM-XXXXXXXX"></div><button class="btn full" type="submit">Track</button><div id="tr" style="margin-top:14px"></div></form>';
-  $('#tf').onsubmit=function(ev){ev.preventDefault();var id=$('#ti').value.trim().toUpperCase(),o=ld('am_orders',[]).filter(function(x){return x.id===id})[0];
-    $('#tr').innerHTML=o?'<div class="note"><b>'+o.id+'</b><br>Status: <b>'+esc(o.status)+'</b><br>Total: '+tk(o.total)+'</div>':'<p class="err">No order found with this ID on this device. For other orders, contact us on WhatsApp.</p>'};
+  $('#tf').onsubmit=function(ev){ev.preventDefault();var id=$('#ti').value.trim().toUpperCase();if(!sb)return;
+    sb.rpc('track_order',{oid:id}).then(function(r){var o=r.data;$('#tr').innerHTML=o&&o.status?'<div class="note"><b>'+esc(id)+'</b><br>Status: <b>'+esc(o.status)+'</b><br>Payment: '+esc(o.payment_status)+'<br>Total: '+tk(o.total)+'</div>':'<p class="err">No order found with this ID.</p>'})};
   openM('#ovI')};
 
 $('#yr').textContent=new Date().getFullYear();
-renderCats();renderGrid();renderCart();
+function boot(){
+  if(!window.supabase||!CFG.sbUrl){renderCats();renderGrid();renderCart();return}
+  sb=supabase.createClient(CFG.sbUrl,CFG.sbKey);PRODUCTS=[];renderCats();
+  $('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">Loading products…</div>';
+  Promise.all([sb.from('products').select('*').eq('published',true).order('id',{ascending:false}),sb.from('settings').select('*')]).then(function(r){
+    var pr=r[0],st=r[1];
+    (st.data||[]).forEach(function(x){var v=x.value;if(x.key==='whatsapp')CFG.whatsapp=v;if(x.key==='pay_number')CFG.payNumber=v;if(x.key==='delivery_dhaka')CFG.delivery.dhaka=+v;if(x.key==='delivery_outside')CFG.delivery.outside=+v});
+    if(pr.error){$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1"><b>Could not load products</b>Please refresh the page.</div>';return}
+    LIVE=true;
+    PRODUCTS=(pr.data||[]).map(function(p){return {id:p.id,name:p.name,cat:p.category,price:p.price,old:p.old_price||0,sizes:p.sizes&&p.sizes.length?p.sizes:['One size'],colors:p.colors&&p.colors.length?p.colors:[['Default','#cccccc']],sku:p.sku||'',pop:p.popularity||0,desc:p.description||'',img:p.images||[],stock:p.stock}});
+    cart=cart.filter(function(i){return pid(i.id)});sv('am_cart_v2',cart);
+    $('#shop .hd p').textContent='Hand-picked pieces for every day.';
+    renderGrid();renderCart()}).catch(function(){$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1"><b>Could not load products</b>Please refresh the page.</div>'})}
+boot();
 </script>
 </body>
 </html>
