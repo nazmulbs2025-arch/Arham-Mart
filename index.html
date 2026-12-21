@@ -75,10 +75,10 @@ select{padding:9px 14px;border:1px solid var(--line);background:var(--white);bor
 .deal h2{font-family:"Cormorant Garamond",serif;font-size:clamp(2rem,4vw,3.2rem);margin:8px 0 14px}
 .deal p{color:#cfc6b4;margin-bottom:26px}
 .perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;text-align:center}
-.perks div{padding:26px;border:1px solid var(--line);background:var(--white)}
+.perks .pk{padding:26px;border:1px solid var(--line);background:var(--white);font:inherit;color:inherit;text-align:center;cursor:pointer;transition:.25s}.perks .pk:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 14px 28px -16px rgba(0,0,0,.3)}
 .perks b{display:block;margin-bottom:4px}.perks span{color:var(--muted);font-size:.9rem}
 footer{background:var(--ink);color:#bdb4a2;padding:60px 0 24px;font-size:.9rem}
-footer .g{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:32px;margin-bottom:36px}
+footer .g{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1.2fr;gap:32px;margin-bottom:36px}
 footer h4{color:var(--gold2);letter-spacing:.14em;font-size:.78rem;margin-bottom:12px}
 footer a{display:block;padding:3px 0}footer a:hover{color:var(--gold2)}
 footer .cp{border-top:1px solid #2b2820;padding-top:20px;text-align:center;font-size:.8rem}
@@ -149,7 +149,7 @@ input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);backgro
     <p>Refined everyday style for the modern Bangladeshi man. Choose your size, add to cart and order in minutes, on the website or straight on WhatsApp.</p>
     <div class="cta"><a href="#shop" class="btn">Shop now</a><a href="#cats" class="btn o">Explore collection</a></div>
   </div>
-  <div class="art"><div><svg width="96" height="96" aria-hidden="true" style="margin-bottom:18px"><use href="#lg"/></svg><b>ARHAM MART</b><small>REPLACE WITH YOUR HERO PHOTO</small></div></div>
+  <div class="art"><div><svg width="96" height="96" aria-hidden="true" style="margin-bottom:18px"><use href="#lg"/></svg><b>ARHAM MART</b></div></div>
 </div></div>
 
 <section id="cats"><div class="wrap">
@@ -172,10 +172,10 @@ input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);backgro
 <section id="about"><div class="wrap">
   <div class="hd"><h2>Why ARHAM MART</h2><p>Simple, trustworthy shopping from start to finish.</p></div>
   <div class="perks">
-    <div><b>WhatsApp ordering</b><span>Order directly with a ready-made message.</span></div>
-    <div><b>Cash on Delivery</b><span>Pay when your order arrives.</span></div>
-    <div><b>Easy size choice</b><span>Pick size and colour before you add to cart.</span></div>
-    <div><b>Order tracking</b><span>Check your order with your order ID.</span></div>
+    <button type="button" class="pk" data-act="wa"><b>WhatsApp ordering</b><span>Order directly with a ready-made message.</span></button>
+    <button type="button" class="pk" data-act="cod"><b>Cash on Delivery</b><span>Pay when your order arrives.</span></button>
+    <button type="button" class="pk" data-act="size"><b>Easy size choice</b><span>Pick size and colour before you add to cart.</span></button>
+    <button type="button" class="pk" data-act="trk"><b>Order tracking</b><span>Check your order with your order ID.</span></button>
   </div>
 </div></section>
 </main>
@@ -186,6 +186,7 @@ input,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);backgro
     <div><h4>SHOP</h4><a href="#shop" data-f="all">All products</a><a href="#cats">Categories</a><a href="#shop" data-f="sale">Sale</a></div>
     <div><h4>HELP</h4><a href="#" data-pg="Shipping Policy">Shipping policy</a><a href="#" data-pg="Return & Exchange Policy">Return & exchange</a><a href="#" data-pg="FAQ">FAQ</a><a href="#" id="trk">Track order</a></div>
     <div><h4>LEGAL</h4><a href="#" data-pg="Privacy Policy">Privacy policy</a><a href="#" data-pg="Terms & Conditions">Terms & conditions</a><a href="#" id="wa2">Contact on WhatsApp</a></div>
+    <div><h4>CONTACT</h4><div id="ct"></div></div>
   </div>
   <div class="cp">© <span id="yr"></span> ARHAM MART. All rights reserved.</div>
 </div></footer>
@@ -328,7 +329,7 @@ function checkout(){
   var upd=function(){var dl=$('input[name=dl]:checked').value,ch=CFG.delivery[dl],s=sub();$('#sm').innerHTML=cart.map(function(i){var p=pid(i.id);return esc(p.name)+' ('+esc(i.size)+', '+esc(i.color)+') × '+i.qty+' = '+tk(p.price*i.qty)}).join('<br>')+'<hr style="border:0;border-top:1px solid var(--line);margin:8px 0">Subtotal '+tk(s)+'<br>Delivery '+tk(ch)+'<br><b>Total '+tk(s+ch)+'</b>'};
   var pmu=function(){var m=$('input[name=pm]:checked').value,mob=m==='bKash'||m==='Nagad',t=sub()+CFG.delivery[$('input[name=dl]:checked').value];
     $('#pn').style.display=$('#tw').style.display=mob?'block':'none';
-    if(mob)$('#pn').innerHTML='Send <b>'+tk(t)+'</b> by '+m+' to <b>'+CFG.payNumber+'</b>, then enter the Transaction ID below. Your order is confirmed only after we verify the payment.'};
+    if(mob)$('#pn').innerHTML='Send <b>'+tk(t)+'</b> by '+m+' to <b>'+(m==='bKash'?(CFG.bkash||CFG.payNumber):(CFG.nagad||CFG.payNumber))+'</b>, then enter the Transaction ID below. Your order is confirmed only after we verify the payment.'};
   $$('input[name=dl]').forEach(function(r){r.onchange=function(){upd();pmu()}});$$('input[name=pm]').forEach(function(r){r.onchange=pmu});upd();pmu();
   $('#cf').onsubmit=function(e){e.preventDefault();place()};openM('#ovC')}
 function place(){
@@ -357,13 +358,22 @@ $('#trk').onclick=function(e){e.preventDefault();
   openM('#ovI')};
 
 $('#yr').textContent=new Date().getFullYear();
+document.addEventListener('click',function(e){var k=e.target.closest('.pk');if(!k)return;var a=k.dataset.act;
+  if(a==='wa')waOpen('Hello '+CFG.brand+', I would like to place an order.');
+  else if(a==='size'){$('#shop').scrollIntoView({behavior:'smooth'})}
+  else if(a==='trk'){$('#trk').click()}
+  else if(a==='cod'){$('#mdI').innerHTML=X()+'<div style="padding:36px;text-align:center"><h2 class="serif" style="font-size:2rem;margin-bottom:10px">Cash on Delivery</h2><p style="color:var(--muted);margin-bottom:22px">Pay in cash when your order arrives. Just choose Cash on Delivery at checkout.</p><button class="btn full" id="cs">Start shopping</button></div>';openM('#ovI');$('#cs').onclick=function(){closeAll();$('#shop').scrollIntoView({behavior:'smooth'})}}
+});
+function renderContact(){var n=String(CFG.whatsapp||'').replace(/\D/g,''),loc=n.indexOf('880')===0?'0'+n.slice(3):n;
+  $('#ct').innerHTML=n?'<a href="tel:+'+n+'">📞 '+esc(loc)+'</a><a href="https://wa.me/'+n+'" target="_blank" rel="noopener">💬 WhatsApp us</a>':'<span>Contact details coming soon.</span>'}
 function boot(){
-  if(!window.supabase||!CFG.sbUrl){renderCats();renderGrid();renderCart();return}
+  renderContact();
+  if(!window.supabase||!CFG.sbUrl){PRODUCTS=[];renderCats();$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1"><b>Could not connect</b>Please refresh the page.</div>';return}
   sb=supabase.createClient(CFG.sbUrl,CFG.sbKey);PRODUCTS=[];renderCats();
   $('#grid').innerHTML='<div class="empty" style="grid-column:1/-1">Loading products…</div>';
   Promise.all([sb.from('products').select('*').eq('published',true).order('id',{ascending:false}),sb.from('settings').select('*')]).then(function(r){
     var pr=r[0],st=r[1];
-    (st.data||[]).forEach(function(x){var v=x.value;if(x.key==='whatsapp')CFG.whatsapp=v;if(x.key==='pay_number')CFG.payNumber=v;if(x.key==='delivery_dhaka')CFG.delivery.dhaka=+v;if(x.key==='delivery_outside')CFG.delivery.outside=+v});
+    (st.data||[]).forEach(function(x){var v=x.value;if(x.key==='whatsapp')CFG.whatsapp=v;if(x.key==='pay_number')CFG.payNumber=v;if(x.key==='delivery_dhaka')CFG.delivery.dhaka=+v;if(x.key==='delivery_outside')CFG.delivery.outside=+v;if(x.key==='bkash_number')CFG.bkash=v;if(x.key==='nagad_number')CFG.nagad=v});renderContact();
     if(pr.error){$('#grid').innerHTML='<div class="empty" style="grid-column:1/-1"><b>Could not load products</b>Please refresh the page.</div>';return}
     LIVE=true;
     PRODUCTS=(pr.data||[]).map(function(p){return {id:p.id,name:p.name,cat:p.category,price:p.price,old:p.old_price||0,sizes:p.sizes&&p.sizes.length?p.sizes:['One size'],colors:p.colors&&p.colors.length?p.colors:[['Default','#cccccc']],sku:p.sku||'',pop:p.popularity||0,desc:p.description||'',img:p.images||[],stock:p.stock}});
