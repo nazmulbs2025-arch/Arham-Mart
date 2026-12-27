@@ -31,6 +31,7 @@ css.textContent=
 +'.hero:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 40%,rgba(0,0,0,.7))}'
 +'.hero .ht{position:absolute;z-index:1;left:0;right:0;bottom:11vh;text-align:center;padding:0 20px}'
 +'.hero h1{margin:0 0 24px}.hero .cta{justify-content:center}'
++'.hero .kb{background:url(hero.jpg) center/cover #111;animation-name:kbh}@keyframes kbh{to{transform:scale(1.06)}}'
 /* slider + lookbook */
 +'.rail{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 20px 14px;scrollbar-width:thin}'
 +'.rail .pc{flex:0 0 min(360px,78vw);scroll-snap-align:start;border:0;background:none}.rail .ph{aspect-ratio:3/4}.rail img{transition:transform .8s}.rail .pc:hover img{transform:scale(1.07)}'
