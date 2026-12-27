@@ -85,5 +85,10 @@ q('.deal').insertAdjacentHTML('beforebegin','<section id="lookbook" style="paddi
 var io=new IntersectionObserver(function(es){es.forEach(function(e){
   if(e.isIntersecting&&!still)e.target.play().catch(function(){});else e.target.pause()})},{threshold:.25});
 document.querySelectorAll('video').forEach(function(v){
-  v.muted=true;v.onerror=function(){io.unobserve(v);v.remove()};io.observe(v)});
+  v.muted=true;
+  /* upload kora naam jai hok (.mp4.mp4 ba look.1), ek ek kore khuje dekhbe */
+  var base=v.getAttribute('src').replace('.mp4',''),dot=base.replace(/(\d)$/,'.$1');
+  var list=[base+'.mp4.mp4',dot+'.mp4.mp4',dot+'.mp4',base+'.mp4'].filter(function(n,i,a){return a.indexOf(n)===i});
+  v.onerror=function(){io.unobserve(v);if(list.length){v.src=list.shift();io.observe(v)}else v.remove()};
+  v.src=list.shift();io.observe(v)});
 })();
