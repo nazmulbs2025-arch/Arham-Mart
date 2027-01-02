@@ -42,6 +42,12 @@ css.textContent=
 +'.look b{position:absolute;left:18px;bottom:18px;font:600 2rem "Cormorant Garamond",serif;text-shadow:0 2px 12px #000}'
 +'@media(max-width:700px){.looks{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.look{flex:0 0 80vw;scroll-snap-align:center}}'
 +'@media(prefers-reduced-motion:reduce){#intro{display:none}*{animation:none!important}}';
+/* layout fix: menu ek line e, banner e lekha logo-r upor porbe na */
+css.textContent+='header .wrap{max-width:1400px;gap:14px}header .logo{font-size:1.35rem;white-space:nowrap}header nav{gap:14px;margin-left:0;font-size:.72rem;white-space:nowrap}header .search{width:170px}header .ib{flex:none}'
++'@media(max-width:1150px){header nav{display:none}}@media(max-width:520px){header .logo{font-size:1.05rem;letter-spacing:.08em}}'
++'.hero .kb{background-position:center top;transform-origin:top}'
++'.hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.hero .ht{bottom:8vh}';
+css.textContent+='.hero video{object-position:center top}';
 document.head.appendChild(css);
 
 /* logo: inline SVG jate animate kora jay */
@@ -88,7 +94,7 @@ document.querySelectorAll('video').forEach(function(v){
   v.muted=true;
   /* upload kora naam jai hok (.mp4.mp4 ba look.1), ek ek kore khuje dekhbe */
   var base=v.getAttribute('src').replace('.mp4',''),dot=base.replace(/(\d)$/,'.$1');
-  var list=[base+'.mp4.mp4',dot+'.mp4.mp4',dot+'.mp4',base+'.mp4'].filter(function(n,i,a){return a.indexOf(n)===i});
+  var list=(base==='hero'?[base+'.mp4',base+'.mp4.mp4']:[base+'.mp4.mp4',dot+'.mp4.mp4',dot+'.mp4',base+'.mp4']).filter(function(n,i,a){return a.indexOf(n)===i});
   v.onerror=function(){io.unobserve(v);if(list.length){v.src=list.shift();io.observe(v)}else v.remove()};
   v.src=list.shift();io.observe(v)});
 })();
