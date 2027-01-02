@@ -5,7 +5,7 @@
 var MEDIA={
   hero:'hero.mp4',          // landscape, 10-15 sec
   heroPoster:'hero.jpg',    // video load howar age ja dekhabe
-  looks:[['look1.mp4','Panjabi','Panjabi'],['look2.mp4','Casual shirts','Casual Shirts'],['look3.mp4','Polo shirts','Polo Shirts']]
+  looks:[['look1.mp4','Polo shirts','Polo Shirts'],['look2.mp4','T-Shirts','T-Shirts'],['look3.mp4','Jeans','Jeans']]
 };
 var still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 function q(s){return document.querySelector(s)}
@@ -48,6 +48,11 @@ css.textContent+='header .wrap{max-width:1400px;gap:14px}header .logo{font-size:
 +'.hero .kb{background-position:center top;transform-origin:top}'
 +'.hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.hero .ht{bottom:8vh}';
 css.textContent+='.hero video{object-position:center top}';
+css.textContent+='.hero .ht{left:5vw;right:5vw;bottom:8vh;text-align:left;padding:0}.hero .cta{justify-content:flex-start}'
++'.hero h1{position:static;width:auto;height:auto;clip-path:none;overflow:visible;font-size:clamp(2.4rem,5vw,4.6rem);max-width:12ch;line-height:1;margin:10px 0 24px;text-shadow:0 2px 24px rgba(0,0,0,.5)}'
++'.hero:after{background:linear-gradient(transparent 45%,rgba(0,0,0,.78)),linear-gradient(90deg,rgba(0,0,0,.45),transparent 50%)}'
++'.hero .btn:not(.o){background:#faf6ee;border-color:#faf6ee;color:#111}'
++'.look:after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.65))}.look b{z-index:1;bottom:44px}.look b:after{content:"SHOP NOW";position:absolute;left:0;top:100%;white-space:nowrap;font:700 .7rem Manrope,sans-serif;letter-spacing:.25em;border-bottom:1px solid #d6b36a;padding:6px 0 3px}';
 document.head.appendChild(css);
 
 /* logo: inline SVG jate animate kora jay */
@@ -60,7 +65,7 @@ if(!still){document.body.insertAdjacentHTML('beforeend','<div id="intro">'+logo(
 
 /* video hero */
 q('.hero').innerHTML='<div class="kb"></div>'+vid(MEDIA.hero,MEDIA.heroPoster)
- +'<div class="ht"><h1>Dress with quiet confidence.</h1><div class="cta"><a href="#new" class="btn">New arrivals</a><a href="#shop" class="btn o">Shop all</a></div></div>';
+ +'<div class="ht"><p class="eyebrow">THE 2027 EDIT</p><h1>Dress with quiet confidence.</h1><div class="cta"><a href="#new" class="btn">New arrivals</a><a href="#shop" class="btn o">Shop all</a></div></div>';
 var hd=q('header');
 function top_(){hd.classList.toggle('top',scrollY<innerHeight*.7)}
 addEventListener('scroll',top_,{passive:true});top_();
@@ -94,7 +99,7 @@ document.querySelectorAll('video').forEach(function(v){
   v.muted=true;
   /* upload kora naam jai hok (.mp4.mp4 ba look.1), ek ek kore khuje dekhbe */
   var base=v.getAttribute('src').replace('.mp4',''),dot=base.replace(/(\d)$/,'.$1');
-  var list=(base==='hero'?[base+'.mp4',base+'.mp4.mp4']:[base+'.mp4.mp4',dot+'.mp4.mp4',dot+'.mp4',base+'.mp4']).filter(function(n,i,a){return a.indexOf(n)===i});
+  var list=[base+'.mp4',base+'.mp4.mp4',dot+'.mp4.mp4',dot+'.mp4'].filter(function(n,i,a){return a.indexOf(n)===i});
   v.onerror=function(){io.unobserve(v);if(list.length){v.src=list.shift();io.observe(v)}else v.remove()};
   v.src=list.shift();io.observe(v)});
 })();
